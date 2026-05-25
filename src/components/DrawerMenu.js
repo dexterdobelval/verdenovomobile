@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, Share } from 'react-na
 import { DrawerContentScrollView } from '@react-navigation/drawer';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
+import { useAuth } from '../context/AuthContext';
 
 const items = [
   { name: 'Início', icon: 'home-outline',           iconActive: 'home' },
@@ -12,7 +13,9 @@ const items = [
 ];
 
 export default function DrawerMenu(props) {
+  const { session, signOut } = useAuth();
   const current = props.state.routeNames[props.state.index];
+  const authLabel = session ? `Sair de ${session.name}` : 'Entrar no app';
 
   return (
     <DrawerContentScrollView {...props} contentContainerStyle={styles.container}>
@@ -25,6 +28,12 @@ export default function DrawerMenu(props) {
         </View>
         <Text style={styles.appName}>VerDeNovo</Text>
         <Text style={styles.appSub}>Reciclagem & Consciência</Text>
+        {session && (
+          <View style={styles.sessionBadge}>
+            <Ionicons name={session.mode === 'guest' ? 'person-outline' : 'shield-checkmark-outline'} size={14} color={colors.white} />
+            <Text style={styles.sessionText}>{session.name}</Text>
+          </View>
+        )}
       </View>
 
       {/* Nav items */}
@@ -55,6 +64,20 @@ export default function DrawerMenu(props) {
             </TouchableOpacity>
           );
         })}
+
+        <TouchableOpacity
+          style={styles.authBtn}
+          activeOpacity={0.75}
+          onPress={() => {
+            signOut();
+            props.navigation.closeDrawer();
+          }}
+        >
+          <View style={styles.authIconWrap}>
+            <Ionicons name="log-out-outline" size={20} color={colors.primaryDark} />
+          </View>
+          <Text style={styles.authText}>{authLabel}</Text>
+        </TouchableOpacity>
 
         <View style={styles.divider} />
 
@@ -112,6 +135,19 @@ const styles = StyleSheet.create({
   logoImg: { width: 40, height: 40 },
   appName: { fontSize: 22, fontWeight: '900', color: colors.white, letterSpacing: 0.3 },
   appSub: { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 3 },
+  sessionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
+  sessionText: { color: colors.white, fontSize: 12, fontWeight: '700' },
 
   menu: { paddingHorizontal: 16, paddingTop: 24, gap: 10 },
   menuLabel: {
@@ -147,6 +183,27 @@ const styles = StyleSheet.create({
     width: 8, height: 8, borderRadius: 4,
     backgroundColor: 'rgba(255,255,255,0.8)',
   },
+
+  authBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 24,
+    backgroundColor: '#F7FBF8',
+    shadowColor: '#000',
+    shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.9)',
+  },
+  authIconWrap: {
+    width: 38, height: 38, borderRadius: 14,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  authText: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.primaryDark },
 
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 4 },
 
