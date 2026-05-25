@@ -1,10 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Image,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen() {
   const { signIn, signInAsGuest } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,15 +25,17 @@ export default function LoginScreen({ navigation }) {
     signIn({ name: email.split('@')[0] || 'Usuário', mode: 'user' });
   };
 
-  const handleGuest = () => {
-    signInAsGuest();
-  };
-
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.formCard}>
-          <View style={styles.brandRow}>
+        <View style={styles.backdropTop} />
+        <View style={styles.backdropBottom} />
+
+        <View style={styles.card}>
+          <View style={styles.brand}>
+            <View style={styles.logoWrap}>
+              <Image source={require('../../assets/Verdenovologo.png')} style={styles.logo} resizeMode="contain" />
+            </View>
             <Text style={styles.title}>VerDeNovo</Text>
             <Text style={styles.subtitle}>Descarte certo. Planeta melhor.</Text>
           </View>
@@ -68,15 +80,8 @@ export default function LoginScreen({ navigation }) {
             <Text style={styles.primaryButtonText}>Entrar</Text>
           </TouchableOpacity>
 
-          <View style={styles.separatorRow}>
-            <View style={styles.separatorLine} />
-            <Text style={styles.separatorText}>ou</Text>
-            <View style={styles.separatorLine} />
-          </View>
-
-          <TouchableOpacity style={styles.guestButton} onPress={handleGuest} activeOpacity={0.85}>
-            <Ionicons name="person-outline" size={18} color={colors.primaryDark} />
-            <Text style={styles.guestButtonText}>Entrar como convidado</Text>
+          <TouchableOpacity style={styles.guestButton} onPress={signInAsGuest} activeOpacity={0.85}>
+            <Text style={styles.guestButtonText}>Continuar como convidado</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -85,73 +90,140 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.primary },
+  container: {
+    flex: 1,
+    backgroundColor: colors.primary,
+  },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingVertical: 20,
-    overflow: 'hidden',
+    position: 'relative',
   },
-  formCard: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderRadius: 28,
-    padding: 18,
+  backdropTop: {
+    position: 'absolute',
+    top: -90,
+    right: -80,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  backdropBottom: {
+    position: 'absolute',
+    bottom: -100,
+    left: -90,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  card: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.24)',
+    borderColor: 'rgba(255,255,255,0.22)',
+    borderRadius: 28,
+    padding: 20,
     shadowColor: colors.primaryDark,
     shadowOpacity: 0.18,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
-  brandRow: {
-    marginBottom: 14,
+  brand: {
+    alignItems: 'center',
+    marginBottom: 18,
   },
-  title: { fontSize: 22, fontWeight: '900', color: colors.white, letterSpacing: -0.2, lineHeight: 26 },
-  subtitle: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.8)', marginTop: 2 },
-  field: { marginBottom: 12 },
-  label: { fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.78)', marginBottom: 7, textTransform: 'uppercase', letterSpacing: 0.8 },
+  logoWrap: {
+    width: 68,
+    height: 68,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    marginBottom: 12,
+  },
+  logo: {
+    width: 42,
+    height: 42,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: colors.white,
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.82)',
+    textAlign: 'center',
+  },
+  field: {
+    marginBottom: 12,
+  },
+  label: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: 'rgba(255,255,255,0.8)',
+    marginBottom: 7,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.82)',
+    backgroundColor: 'rgba(255,255,255,0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.55)',
-    borderRadius: 16,
+    borderColor: 'rgba(255,255,255,0.65)',
+    borderRadius: 18,
     paddingHorizontal: 12,
-    height: 48,
+    height: 50,
   },
-  input: { flex: 1, fontSize: 14, color: colors.text },
+  input: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.text,
+  },
   primaryButton: {
     marginTop: 6,
-    backgroundColor: colors.white,
-    borderRadius: 16,
-    height: 48,
+    height: 50,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.primaryDark,
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.16,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
-  primaryButtonDisabled: { opacity: 0.55 },
-  primaryButtonText: { color: colors.primaryDark, fontSize: 15, fontWeight: '800' },
-  separatorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 12 },
-  separatorLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.24)' },
-  separatorText: { color: 'rgba(255,255,255,0.72)', fontSize: 12, fontWeight: '700' },
+  primaryButtonDisabled: {
+    opacity: 0.55,
+  },
+  primaryButtonText: {
+    color: colors.white,
+    fontSize: 15,
+    fontWeight: '800',
+  },
   guestButton: {
-    flexDirection: 'row',
+    marginTop: 10,
+    height: 50,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderRadius: 16,
-    height: 48,
+    backgroundColor: 'rgba(255,255,255,0.86)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
+    borderColor: 'rgba(255,255,255,0.26)',
   },
-  guestButtonText: { color: colors.white, fontSize: 14, fontWeight: '800' },
+  guestButtonText: {
+    color: colors.primaryDark,
+    fontSize: 14,
+    fontWeight: '800',
+  },
 });
