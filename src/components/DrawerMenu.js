@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Share } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Share } from 'react-native';
 import { DrawerContentScrollView } from '@react-navigation/drawer';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 
@@ -13,16 +14,27 @@ const items = [
 ];
 
 export default function DrawerMenu(props) {
+  const insets = useSafeAreaInsets();
   const { session, signOut } = useAuth();
   const current = props.state.routeNames[props.state.index];
   const authLabel = session ? `Sair de ${session.name}` : 'Entrar no app';
 
   return (
-    <DrawerContentScrollView {...props} contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.blob} />
+    <DrawerContentScrollView
+      {...props}
+      contentContainerStyle={[
+        styles.container,
+        {
+          paddingTop: 0,
+          paddingBottom: insets.bottom,
+          paddingStart: insets.left,
+          paddingEnd: insets.right,
+        },
+      ]}
+    >
+      <View style={[styles.header, { paddingTop: Math.max(28, insets.top + 18) }]}>
         <View style={styles.logoCircle}>
-          <Image source={require('../../assets/Verdenovologo.png')} style={styles.logoImg} resizeMode="contain" />
+          <Ionicons name="leaf" size={27} color={colors.white} />
         </View>
         <Text style={styles.appName}>VerDeNovo</Text>
         <Text style={styles.appSub}>Reciclagem & Consciência</Text>
@@ -33,7 +45,7 @@ export default function DrawerMenu(props) {
               size={14}
               color={colors.white}
             />
-            <Text style={styles.sessionText}>{session.name}</Text>
+            <Text style={styles.sessionText} numberOfLines={1}>{session.name}</Text>
           </View>
         )}
       </View>
@@ -53,11 +65,11 @@ export default function DrawerMenu(props) {
                 <Ionicons
                   name={active ? item.iconActive : item.icon}
                   size={20}
-                  color={active ? colors.white : colors.textLight}
+                  color={active ? colors.primaryDark : colors.textLight}
                 />
               </View>
               <Text style={[styles.itemText, active && styles.itemTextActive]}>{item.name}</Text>
-              {active && <View style={styles.activeDot} />}
+              {active && <Ionicons name="chevron-forward" size={17} color={colors.primary} />}
             </TouchableOpacity>
           );
         })}
@@ -107,48 +119,32 @@ export default function DrawerMenu(props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EAF4EC' },
+  container: { flexGrow: 1, backgroundColor: colors.background, paddingBottom: 18 },
 
   header: {
-    paddingTop: 60,
     paddingBottom: 28,
     paddingHorizontal: 24,
-    backgroundColor: colors.primary,
-    borderBottomRightRadius: 40,
+    backgroundColor: colors.primaryDark,
+    borderBottomRightRadius: 0,
     alignItems: 'flex-start',
     overflow: 'hidden',
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.25,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  blob: {
-    position: 'absolute',
-    top: -30,
-    right: -30,
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    shadowOpacity: 0.16,
+    shadowRadius: 11,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   logoCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.35)',
-    shadowColor: colors.primaryDark,
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
   },
-  logoImg: { width: 40, height: 40 },
   appName: { fontSize: 22, fontWeight: '900', color: colors.white, letterSpacing: 0.3 },
   appSub: { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 3 },
   sessionBadge: {
@@ -167,8 +163,8 @@ const styles = StyleSheet.create({
 
   menu: {
     paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 108,
+    paddingTop: 18,
+    paddingBottom: 16,
   },
   actionsGroup: {
     marginTop: 14,
@@ -184,62 +180,39 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: 24,
-    backgroundColor: colors.white,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.9)',
-    marginBottom: 10,
+    gap: 12,
+    minHeight: 56,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+    marginBottom: 4,
   },
   itemActive: {
-    backgroundColor: colors.primary,
-    shadowColor: colors.primaryDark,
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-    borderColor: colors.primaryMid,
+    backgroundColor: '#DCFCE7',
   },
   itemIconWrap: {
     width: 38,
     height: 38,
     borderRadius: 14,
-    backgroundColor: '#EAF4EC',
+    backgroundColor: 'rgba(255,255,255,0.75)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  itemIconWrapActive: { backgroundColor: 'rgba(255,255,255,0.25)' },
+  itemIconWrapActive: { backgroundColor: colors.white },
   itemText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.textLight },
-  itemTextActive: { color: colors.white, fontWeight: '800' },
-  activeDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255,255,255,0.8)',
-  },
+  itemTextActive: { color: colors.primaryDark, fontWeight: '800' },
 
   authBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingVertical: 15,
+    paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 24,
-    backgroundColor: '#F7FBF8',
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.9)',
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   authIconWrap: {
     width: 38,
@@ -257,17 +230,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingVertical: 15,
+    paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 24,
-    backgroundColor: colors.primaryLight,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.9)',
+    borderRadius: 16,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
   },
   shareIconWrap: {
     width: 38,
@@ -280,14 +248,16 @@ const styles = StyleSheet.create({
   shareText: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.primaryDark },
 
   footerBox: {
-    position: 'absolute',
-    bottom: 32,
-    left: 0,
-    right: 0,
+    marginTop: 8,
+    marginHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  footer: { fontSize: 12, color: colors.textMuted },
+  footer: { fontSize: 12, color: colors.textLight },
 });

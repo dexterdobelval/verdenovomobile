@@ -9,25 +9,38 @@ import {
   Platform,
   ScrollView,
   Image,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginScreen() {
+  const insets = useSafeAreaInsets();
   const { signIn, signInAsGuest } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState('');
 
   const canSubmit = useMemo(() => email.trim().length > 0 && password.trim().length > 0, [email, password]);
 
-  const handleLogin = () => {
-    signIn({ name: email.split('@')[0] || 'Usuário', mode: 'user' });
+  const handleLogin = async () => {
+    setErro('');
+    setLoading(true);
+    try {
+      await signIn(email.trim(), password);
+    } catch (e) {
+      setErro(e.message || 'Não foi possível entrar. Verifique seus dados.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: Math.max(20, insets.top + 12), paddingBottom: Math.max(20, insets.bottom + 12) }]} keyboardShouldPersistTaps="handled">
         <View style={styles.backdropTop} />
         <View style={styles.backdropBottom} />
 
@@ -72,13 +85,19 @@ export default function LoginScreen() {
           </View>
 
           <TouchableOpacity
-            style={[styles.primaryButton, !canSubmit && styles.primaryButtonDisabled]}
+            style={[styles.primaryButton, (!canSubmit || loading) && styles.primaryButtonDisabled]}
             onPress={handleLogin}
             activeOpacity={0.85}
-            disabled={!canSubmit}
+            disabled={!canSubmit || loading}
           >
-            <Text style={styles.primaryButtonText}>Entrar</Text>
+            {loading ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Text style={styles.primaryButtonText}>Entrar</Text>
+            )}
           </TouchableOpacity>
+
+          {erro ? <Text style={styles.errorText}>{erro}</Text> : null}
 
           <TouchableOpacity style={styles.guestButton} onPress={signInAsGuest} activeOpacity={0.85}>
             <Text style={styles.guestButtonText}>Continuar como convidado</Text>
@@ -123,13 +142,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.22)',
-    borderRadius: 28,
+    borderRadius: 22,
     padding: 20,
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
+    shadowOpacity: 0.12,
+    shadowRadius: 13,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
   },
   brand: {
     alignItems: 'center',
@@ -181,7 +200,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.9)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.65)',
-    borderRadius: 18,
+    borderRadius: 15,
     paddingHorizontal: 12,
     height: 50,
   },
@@ -193,7 +212,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     marginTop: 6,
     height: 50,
-    borderRadius: 18,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primaryDark,
@@ -214,7 +233,7 @@ const styles = StyleSheet.create({
   guestButton: {
     marginTop: 10,
     height: 50,
-    borderRadius: 18,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.86)',
@@ -225,5 +244,15 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontSize: 14,
     fontWeight: '800',
+  },
+  errorText: {
+    color: '#FFD9D9',
+    backgroundColor: 'rgba(220,38,38,0.35)',
+    borderRadius: 12,
+    padding: 10,
+    marginTop: 10,
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });

@@ -1,25 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Image, Dimensions } from 'react-native';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors } from '../theme';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-const pontos = [
-  { id: '1',  nome: 'Ecoponto Barueri Centro',   tipo: 'Geral',            endereco: 'R. Cel. Marcos Rodrigues de Barros, 300 – Barueri', lat: -23.5044, lng: -46.8761 },
-  { id: '2',  nome: 'Recicla Jardim Silveira',    tipo: 'Papel e Plástico', endereco: 'R. Henriqueta Mendes Guerra, 550 – Barueri',        lat: -23.4963, lng: -46.8901 },
-  { id: '3',  nome: 'TechRecicla Barueri',        tipo: 'Eletrônicos',      endereco: 'Av. Sebastião Davino dos Reis, 680 – Barueri',     lat: -23.5118, lng: -46.8643 },
-  { id: '4',  nome: 'PilhaPoint Engenho Novo',    tipo: 'Pilhas e Baterias',endereco: 'R. Guilherme Lorenzini, 1200 – Barueri',           lat: -23.5081, lng: -46.8812 },
-  { id: '5',  nome: 'EcoFarma Barueri',           tipo: 'Medicamentos',     endereco: 'R. Tupinambás, 88 – Barueri',                      lat: -23.5009, lng: -46.8698 },
-  { id: '6',  nome: 'Coleta Verde Barueri Norte', tipo: 'Papel e Plástico', endereco: 'Av. Presidente Médici, 430 – Barueri',             lat: -23.4881, lng: -46.8774 },
-  { id: '7',  nome: 'Ecoponto Itapevi Centro',    tipo: 'Geral',            endereco: 'Av. Presidente Vargas, 500 – Itapevi',             lat: -23.5488, lng: -46.9338 },
-  { id: '8',  nome: 'EletroDescarte Itapevi',     tipo: 'Eletrônicos',      endereco: 'R. Benedito Rodrigues, 90 – Itapevi',              lat: -23.5421, lng: -46.9271 },
-  { id: '9',  nome: 'BateriaRecicla Itapevi',     tipo: 'Pilhas e Baterias',endereco: 'R. Américo Emílio Romi, 340 – Itapevi',             lat: -23.5561, lng: -46.9398 },
-  { id: '10', nome: 'Descarte Seguro Itapevi',    tipo: 'Medicamentos',     endereco: 'R. Sete de Setembro, 155 – Itapevi',              lat: -23.5508, lng: -46.9312 },
-  { id: '11', nome: 'Coleta Verde Itapevi Sul',   tipo: 'Papel e Plástico', endereco: 'R. João Pessoa, 210 – Itapevi',                   lat: -23.5612, lng: -46.9258 },
-  { id: '12', nome: 'Ecoponto Itapevi Leste',     tipo: 'Geral',            endereco: 'R. das Acácias, 88 – Itapevi',                    lat: -23.5447, lng: -46.9189 },
-];
+import { usePontos } from '../context/PontosContext';
+import PageHeader from '../components/PageHeader';
 
 const tipoConfig = {
   'Geral':             { color: colors.primary, icon: 'leaf-outline' },
@@ -117,16 +104,23 @@ function AnimatedCard({ children, delay, style }) {
 }
 
 export default function HomeScreen({ navigation }) {
-  const headerFade  = useRef(new Animated.Value(0)).current;
-  const headerSlide = useRef(new Animated.Value(-20)).current;
+  const insets = useSafeAreaInsets();
+  const { pontos: todosPontos, recarregar } = usePontos();
   const [pontoProximo, setPontoProximo] = useState(null);
   const [distKm, setDistKm] = useState(null);
 
+  // Busca a lista de pontos de novo sempre que o usuário entra na tela
+  // Início — assim, um ponto cadastrado no site aparece aqui sem precisar
+  // fechar e abrir o app.
+  useFocusEffect(
+    useCallback(() => {
+      recarregar();
+    }, [recarregar])
+  );
+
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(headerFade,  { toValue: 1, duration: 500, useNativeDriver: true }),
-      Animated.timing(headerSlide, { toValue: 0, duration: 500, useNativeDriver: true }),
-    ]).start();
+    const pontosComCoordenadas = todosPontos.filter(p => p.temCoordenadas);
+    if (pontosComCoordenadas.length === 0) return;
 
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -134,41 +128,30 @@ export default function HomeScreen({ navigation }) {
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { latitude, longitude } = loc.coords;
       let menor = Infinity, mais_proximo = null;
-      pontos.forEach(p => {
+      pontosComCoordenadas.forEach(p => {
         const d = distancia(latitude, longitude, p.lat, p.lng);
         if (d < menor) { menor = d; mais_proximo = p; }
       });
       setPontoProximo(mais_proximo);
       setDistKm(menor < 1 ? `${Math.round(menor * 1000)} m` : `${menor.toFixed(1)} km`);
     })();
-  }, []);
+  }, [todosPontos]);
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Math.max(24, insets.bottom + 16) }} showsVerticalScrollIndicator={false}>
 
-      {/* Header clay */}
-      <View style={styles.header}>
-        <View style={styles.blobHeader} />
-        <Animated.View style={[styles.headerInner, { opacity: headerFade, transform: [{ translateY: headerSlide }] }]}>
-          <View style={styles.headerTop}>
-            <TouchableOpacity style={styles.menuBtn} onPress={() => navigation.openDrawer()}>
-              <Ionicons name="menu" size={24} color={colors.white} />
-            </TouchableOpacity>
-            <View style={styles.logoWrap}>
-              <Image source={require('../../assets/Verdenovologo.png')} style={styles.logoImg} resizeMode="contain" />
-              <Text style={styles.logoText}>VerDeNovo</Text>
-            </View>
-            <View style={{ width: 40 }} />
-          </View>
-          <Text style={styles.headerTitle}>Vamos reciclar{'\n'}juntos hoje?</Text>
-        </Animated.View>
-      </View>
+      <PageHeader
+        navigation={navigation}
+        eyebrow="RECICLAGEM PERTO DE VOCÊ"
+        title="Vamos reciclar juntos?"
+        subtitle="Encontre um ponto e faça a diferença hoje."
+      />
 
       {/* CTA clay */}
       <AnimatedCard delay={100}>
         <TouchableOpacity style={styles.ctaButton} onPress={() => navigation.navigate('Mapa')} activeOpacity={0.85}>
           {pontoProximo ? (() => {
-            const cfg = tipoConfig[pontoProximo.tipo];
+            const cfg = tipoConfig[pontoProximo.tipo] || tipoConfig.Geral;
             return (
               <>
                 <View style={styles.ctaLeft}>
@@ -196,7 +179,7 @@ export default function HomeScreen({ navigation }) {
                 <View style={styles.ctaIconWrap}>
                   <Ionicons name="location" size={22} color={colors.primary} />
                 </View>
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={styles.ctaTitle}>Encontrar ponto de coleta</Text>
                   <Text style={styles.ctaSub}>Ver locais próximos a você</Text>
                 </View>
@@ -240,51 +223,22 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EAF4EC' },
-
-  header: {
-    backgroundColor: colors.primary,
-    paddingTop: 48, paddingBottom: 32, paddingHorizontal: 20,
-    borderBottomLeftRadius: 36, borderBottomRightRadius: 36,
-    overflow: 'hidden',
-    shadowColor: colors.primaryDark,
-    shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  blobHeader: {
-    position: 'absolute', top: -40, right: -40,
-    width: 160, height: 160, borderRadius: 80,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  headerInner: {},
-  headerTop: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16,
-  },
-  menuBtn: {
-    width: 44, height: 44, borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)',
-  },
-  logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  logoImg: { width: 22, height: 22 },
-  logoText: { fontSize: 17, fontWeight: '800', color: colors.white, letterSpacing: 0.5 },
-  headerTitle: { fontSize: 26, fontWeight: '800', color: colors.white, lineHeight: 34 },
+  container: { flex: 1, backgroundColor: colors.background },
 
   ctaButton: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: colors.white,
-    marginHorizontal: 20, marginTop: -20,
-    borderRadius: 28, padding: 16,
+    marginHorizontal: 20, marginTop: 16,
+    borderRadius: 22, padding: 15,
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-    borderWidth: 2, borderColor: colors.primaryLight,
+    shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+    borderWidth: 1, borderColor: colors.primaryLight,
   },
   ctaLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   ctaIconWrap: { backgroundColor: colors.primaryLight, borderRadius: 18, padding: 12 },
-  ctaTopRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
-  ctaNearLabel: { fontSize: 11, fontWeight: '600', color: colors.textLight, textTransform: 'uppercase', letterSpacing: 0.4 },
+  ctaTopRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 2 },
+  ctaNearLabel: { flexShrink: 1, fontSize: 11, fontWeight: '600', color: colors.textLight, textTransform: 'uppercase', letterSpacing: 0.4 },
   ctaDistBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 },
   ctaDistText: { fontSize: 11, fontWeight: '700' },
   ctaTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
@@ -294,11 +248,11 @@ const styles = StyleSheet.create({
   carrosselCard: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: colors.white,
-    borderRadius: 28, padding: 18, gap: 14,
-    borderWidth: 2,
+    borderRadius: 22, padding: 16, gap: 12,
+    borderWidth: 1,
     shadowColor: colors.primary,
-    shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 5 },
-    elevation: 5,
+    shadowOpacity: 0.08, shadowRadius: 9, shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   carrosselIconWrap: { borderRadius: 20, padding: 12 },
   carrosselValue: { fontSize: 22, fontWeight: '800', letterSpacing: 0.5 },
@@ -321,15 +275,15 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   tipCard: {
-    width: 165,
+    width: 158,
     minHeight: 170,
-    borderRadius: 28,
-    padding: 18,
-    shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    borderRadius: 22,
+    padding: 16,
+    shadowOpacity: 0.1, shadowRadius: 9, shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
     gap: 10,
     justifyContent: 'flex-start',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.8)',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)',
   },
   tipIconWrap: { width: 52, height: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   tipLabel: { fontSize: 14, fontWeight: '800' },

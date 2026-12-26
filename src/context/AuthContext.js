@@ -1,29 +1,50 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { apiService } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true); // true enquanto restaura a sessão salva
+
+  useEffect(() => {
+    apiService.setOnUnauthorized(() => setSession(null));
+
+    (async () => {
+      try {
+        const usuario = await apiService.restoreSession();
+        if (usuario) {
+          setSession({ name: usuario.nome, mode: 'user', usuario });
+        }
+      } catch (e) {
+        // Falha ao ler armazenamento local não deve deixar o app preso no splash.
+        await apiService.logout().catch(() => {});
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   const value = useMemo(() => ({
     session,
+    loading,
     isAuthenticated: Boolean(session),
-    signIn: ({ name, mode = 'user' }) => {
-      setSession({
-        name,
-        mode,
-      });
+
+    signIn: async (email, senha) => {
+      const response = await apiService.login(email, senha);
+      setSession({ name: response.usuario?.nome || email.split('@')[0], mode: 'user', usuario: response.usuario });
+      return response;
     },
+
     signInAsGuest: () => {
-      setSession({
-        name: 'Convidado',
-        mode: 'guest',
-      });
+      setSession({ name: 'Convidado', mode: 'guest' });
     },
-    signOut: () => {
+
+    signOut: async () => {
+      await apiService.logout();
       setSession(null);
     },
-  }), [session]);
+  }), [session, loading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

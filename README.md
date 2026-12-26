@@ -48,6 +48,14 @@ npx expo start
 
 Após iniciar, escaneie o QR Code com o **Expo Go** (Android) ou com a câmera (iOS).
 
+### Conectar ao backend
+
+O aplicativo busca os dados por uma API HTTP; ele não se conecta diretamente ao banco de dados. Copie `.env.example` para `.env` e ajuste `EXPO_PUBLIC_API_URL` para a URL base da API, incluindo `/api`. No Expo Go, use o IP local do computador que executa o backend (por exemplo, `http://192.168.1.10:8080/api`) e deixe computador e celular na mesma rede. Também é possível usar a URL HTTPS pública do backend. `localhost` não funciona no celular, pois aponta para o próprio aparelho. O modo `--tunnel` do Expo disponibiliza o bundle do app, mas não cria um túnel para a API.
+
+Depois de alterar `.env`, reinicie o Expo limpando o cache: `npx expo start --tunnel --clear`.
+
+Na web, o padrão é `http://localhost:8080/api`; se a API estiver em outro endereço, configure a mesma variável. O backend precisa aceitar requisições do endereço do site (CORS).
+
 ### Plataformas específicas
 
 ```bash

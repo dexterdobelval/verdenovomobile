@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
+import PageHeader from '../components/PageHeader';
 
 const categorias = [
   {
@@ -92,7 +94,7 @@ function CatCard({ cat, isOpen, onPress, tab, setTab }) {
   }, [isOpen]);
 
   return (
-    <View style={[styles.catCard, { shadowColor: cat.cor }]}>
+    <View style={[styles.catCard, { shadowColor: cat.cor, borderColor: isOpen ? `${cat.cor}55` : colors.border }]}>
       <TouchableOpacity style={styles.catHeader} onPress={onPress} activeOpacity={0.8}>
         <View style={[styles.catIcon, { backgroundColor: cat.cor + '25' }]}>
           <Ionicons name={cat.icon} size={26} color={cat.cor} />
@@ -101,12 +103,10 @@ function CatCard({ cat, isOpen, onPress, tab, setTab }) {
           <Text style={styles.catTitle}>{cat.titulo}</Text>
           <Text style={styles.catDesc}>{cat.descricao}</Text>
         </View>
-        <Animated.View style={{
-          transform: [{
-            rotate: bodyAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] })
-          }]
-        }}>
-          <Ionicons name="chevron-down" size={18} color={colors.textLight} />
+        <Animated.View style={[styles.chevronWrap, { backgroundColor: cat.cor + '18' }, {
+          transform: [{ rotate: bodyAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }]
+        }]}>
+          <Ionicons name="chevron-down" size={17} color={cat.cor} />
         </Animated.View>
       </TouchableOpacity>
 
@@ -116,11 +116,18 @@ function CatCard({ cat, isOpen, onPress, tab, setTab }) {
             {['itens', 'cuidados', 'curiosidade'].map((t) => (
               <TouchableOpacity
                 key={t}
-                style={[styles.tabBtn, tab === t && { backgroundColor: cat.cor + '20' }]}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: tab === t }}
+                style={[styles.tabBtn, tab === t && { backgroundColor: cat.cor }]}
                 onPress={() => setTab(t)}
               >
-                <Text style={[styles.tabText, tab === t && { color: cat.cor, fontWeight: '700' }]}>
-                  {t === 'itens' ? 'O que reciclar' : t === 'cuidados' ? 'Cuidados' : 'Curiosidade'}
+                <Ionicons
+                  name={t === 'itens' ? 'checkmark-circle-outline' : t === 'cuidados' ? 'shield-checkmark-outline' : 'bulb-outline'}
+                  size={13}
+                  color={tab === t ? colors.white : colors.textLight}
+                />
+                <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
+                  {t === 'itens' ? 'Reciclar' : t === 'cuidados' ? 'Cuidados' : 'Curiosidade'}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -129,7 +136,7 @@ function CatCard({ cat, isOpen, onPress, tab, setTab }) {
           <View style={styles.tabContent}>
             {tab === 'itens' && cat.itens.map((item, i) => (
               <View key={i} style={styles.itemRow}>
-                <View style={[styles.dotBullet, { backgroundColor: cat.cor }]} />
+                <Ionicons name="checkmark-circle" size={17} color={cat.cor} />
                 <Text style={styles.itemText}>{item}</Text>
               </View>
             ))}
@@ -153,40 +160,20 @@ function CatCard({ cat, isOpen, onPress, tab, setTab }) {
 }
 
 export default function DicasScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState(null);
   const [tab, setTab] = useState('cuidados');
   const fato = useRef(fatos[Math.floor(Math.random() * fatos.length)]).current;
 
-  const headerFade  = useRef(new Animated.Value(0)).current;
-  const headerSlide = useRef(new Animated.Value(-20)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(headerFade,  { toValue: 1, duration: 500, useNativeDriver: true }),
-      Animated.timing(headerSlide, { toValue: 0, duration: 500, useNativeDriver: true }),
-    ]).start();
-  }, []);
-
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Math.max(24, insets.bottom + 16) }} showsVerticalScrollIndicator={false}>
 
-      <View style={styles.header}>
-        <View style={styles.blobHeader} />
-        <Animated.View style={{ opacity: headerFade, transform: [{ translateY: headerSlide }] }}>
-          <View style={styles.headerTop}>
-            <TouchableOpacity style={styles.menuBtn} onPress={() => navigation.openDrawer()}>
-              <Ionicons name="menu" size={24} color={colors.white} />
-            </TouchableOpacity>
-            <View style={styles.logoWrap}>
-              <Image source={require('../../assets/Verdenovologo.png')} style={styles.logoImg} resizeMode="contain" />
-              <Text style={styles.logoText}>VerDeNovo</Text>
-            </View>
-            <View style={{ width: 40 }} />
-          </View>
-          <Text style={styles.headerTitle}>Guia de{'\n'}Reciclagem</Text>
-          <Text style={styles.headerSub}>Materiais, cuidados e dicas</Text>
-        </Animated.View>
-      </View>
+      <PageHeader
+        navigation={navigation}
+        eyebrow="GUIA PRÁTICO"
+        title="Guia de reciclagem"
+        subtitle="Materiais, cuidados e dicas para descartar melhor."
+      />
 
       <AnimatedCard delay={100}>
         <View style={styles.fatoCard}>
@@ -223,46 +210,17 @@ export default function DicasScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EAF4EC' },
-
-  header: {
-    backgroundColor: colors.primary,
-    paddingTop: 56, paddingBottom: 32, paddingHorizontal: 20,
-    borderBottomLeftRadius: 36, borderBottomRightRadius: 36,
-    overflow: 'hidden',
-    shadowColor: colors.primaryDark,
-    shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  blobHeader: {
-    position: 'absolute', top: -50, right: -50,
-    width: 180, height: 180, borderRadius: 90,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  headerTop: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20,
-  },
-  menuBtn: {
-    width: 44, height: 44, borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)',
-  },
-  logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  logoImg: { width: 22, height: 22 },
-  logoText: { fontSize: 17, fontWeight: '800', color: colors.white, letterSpacing: 0.5 },
-  headerTitle: { fontSize: 28, fontWeight: '800', color: colors.white, lineHeight: 36 },
-  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 6 },
+  container: { flex: 1, backgroundColor: colors.background },
 
   fatoCard: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: colors.primaryDark,
-    borderRadius: 28,
-    margin: 20, padding: 20, gap: 16,
+    borderRadius: 22,
+    margin: 20, padding: 16, gap: 12,
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.15)',
+    shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
   },
   fatoIconWrap: {
     backgroundColor: 'rgba(255,255,255,0.2)',
@@ -276,30 +234,32 @@ const styles = StyleSheet.create({
 
   catCard: {
     backgroundColor: colors.white,
-    borderRadius: 28,
+    borderRadius: 18,
     marginHorizontal: 20, marginBottom: 12,
-    shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 5 },
-    elevation: 6,
+    shadowOpacity: 0.06, shadowRadius: 7, shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
     overflow: 'hidden',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 1,
   },
-  catHeader: { flexDirection: 'row', alignItems: 'center', padding: 18, gap: 14 },
-  catIcon: { borderRadius: 20, padding: 12 },
-  catTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  catDesc: { fontSize: 13, color: colors.textLight, marginTop: 3 },
+  catHeader: { flexDirection: 'row', alignItems: 'center', padding: 15, gap: 12, minHeight: 84 },
+  catIcon: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  catTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  catDesc: { fontSize: 12, color: colors.textLight, lineHeight: 18, marginTop: 4 },
+  chevronWrap: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 
-  catBody: { borderTopWidth: 1, borderTopColor: '#EAF4EC' },
-  tabs: { flexDirection: 'row', gap: 8, padding: 12 },
+  catBody: { borderTopWidth: 1, borderTopColor: colors.background },
+  tabs: { flexDirection: 'row', gap: 4, padding: 5, marginHorizontal: 14, marginTop: 12, borderRadius: 14, backgroundColor: '#F1F7F2' },
   tabBtn: {
-    flex: 1, paddingVertical: 10, alignItems: 'center',
-    borderRadius: 16,
+    flex: 1, minWidth: 0, minHeight: 38, paddingHorizontal: 4, paddingVertical: 7,
+    flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4,
+    borderRadius: 10,
   },
-  tabText: { fontSize: 12, color: colors.textLight, fontWeight: '500' },
-  tabContent: { padding: 16, gap: 10 },
+  tabText: { fontSize: 10, color: colors.textLight, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  tabTextActive: { color: colors.white },
+  tabContent: { paddingHorizontal: 17, paddingTop: 14, paddingBottom: 17, gap: 12 },
 
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dotBullet: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
-  itemText: { fontSize: 14, color: colors.text, flex: 1, fontWeight: '500' },
+  itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  itemText: { fontSize: 14, color: colors.text, flex: 1, fontWeight: '600', lineHeight: 20 },
 
   cuidadoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   cuidadoText: { fontSize: 14, color: colors.text, flex: 1, lineHeight: 20, fontWeight: '500' },

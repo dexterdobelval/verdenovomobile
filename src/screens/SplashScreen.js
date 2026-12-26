@@ -1,8 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, Animated, TouchableOpacity, Image, ScrollView, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
 export default function SplashScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const compact = height < 720;
   const fadeAnim  = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(40)).current;
   const scaleIcon = useRef(new Animated.Value(0.7)).current;
@@ -29,7 +33,8 @@ export default function SplashScreen({ navigation }) {
       <View style={styles.blobTop} />
       <View style={styles.blobBottom} />
 
-      <Animated.View style={[styles.content, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingTop: Math.max(24, insets.top + 16), paddingBottom: Math.max(24, insets.bottom + 16) }]} showsVerticalScrollIndicator={false}>
+      <Animated.View style={[styles.content, { opacity: fadeAnim, transform: [{ scale: compact ? 0.9 : 1 }, { translateY: slideAnim }] }]}> 
 
         <Animated.View style={[styles.logoWrap, { transform: [{ scale: scaleIcon }, { scale: pulseAnim }] }]}>
           <Image source={require('../../assets/Verdenovologo.png')} style={styles.logo} resizeMode="contain" />
@@ -45,6 +50,7 @@ export default function SplashScreen({ navigation }) {
           <Text style={styles.buttonText}>Começar</Text>
         </TouchableOpacity>
       </Animated.View>
+      </ScrollView>
     </View>
   );
 }
@@ -55,9 +61,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 32,
     overflow: 'hidden',
   },
+  scroll: { width: '100%' },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32 },
   blobTop: {
     position: 'absolute', top: -80, right: -60,
     width: 220, height: 220, borderRadius: 110,
@@ -70,19 +77,19 @@ const styles = StyleSheet.create({
   },
   content: { alignItems: 'center', width: '100%' },
   logoWrap: {
-    width: 130, height: 130,
-    borderRadius: 40,
+    width: 118, height: 118,
+    borderRadius: 34,
     backgroundColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center', justifyContent: 'center',
     marginBottom: 28,
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.4, shadowRadius: 20, shadowOffset: { width: 0, height: 10 },
-    elevation: 12,
-    borderWidth: 3, borderColor: 'rgba(255,255,255,0.35)',
+    shadowOpacity: 0.24, shadowRadius: 15, shadowOffset: { width: 0, height: 7 },
+    elevation: 7,
+    borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)',
   },
   logo: { width: 80, height: 80 },
   title: {
-    fontSize: 44,
+    fontSize: 40,
     fontWeight: '900',
     color: colors.white,
     letterSpacing: -0.5,
@@ -100,19 +107,19 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.75)',
     textAlign: 'center',
     lineHeight: 24,
-    marginBottom: 48,
+    marginBottom: 34,
   },
   button: {
     backgroundColor: colors.white,
-    borderRadius: 28,
+    borderRadius: 20,
     paddingVertical: 18,
     paddingHorizontal: 32,
     width: '100%',
     alignItems: 'center',
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.35, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-    borderWidth: 3, borderColor: 'rgba(255,255,255,0.6)',
+    shadowOpacity: 0.22, shadowRadius: 12, shadowOffset: { width: 0, height: 5 },
+    elevation: 5,
+    borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)',
   },
   buttonText: { fontSize: 17, fontWeight: '800', color: colors.primaryDark },
 });

@@ -1,23 +1,23 @@
 export const colors = {
   // Verdes (30% da interface)
-  primary: '#209948',
-  primaryDark: '#177a39',
-  primaryLight: '#D2EFD9',
-  primaryMid: '#8ECFA0',
+  primary: '#16A34A',
+  primaryDark: '#14532D',
+  primaryLight: '#BBF7D0',
+  primaryMid: '#86EFAC',
 
   // Neutros (60% da interface)
   white: '#FFFFFF',
-  background: '#ECF0F1',
-  surface: '#FFFFFF',
-  border: '#DDE4E6',
+  background: '#E8F5E9',
+  surface: '#F8FFFA',
+  border: '#D5E8D8',
 
   // Texto
-  text: '#2C3E50',
-  textLight: '#7F8C8D',
-  textMuted: '#BDC3C7',
+  text: '#1A2E1A',
+  textLight: '#526B55',
+  textMuted: '#78917A',
 
   // Destaques (10% da interface)
-  accent: '#3498DB',
-  warning: '#F1C40F',
-  danger: '#E74C3C',
+  accent: '#0E7490',
+  warning: '#D97706',
+  danger: '#DC2626',
 };

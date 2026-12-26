@@ -1,7 +1,9 @@
 import React, { useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Image, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Animated, Image, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
+import PageHeader from '../components/PageHeader';
 
 const valores = [
   { icon: 'leaf-outline',      color: colors.primary, bg: '#D2EFD9', titulo: 'Sustentabilidade', desc: 'Promovemos hábitos que preservam o meio ambiente para as próximas gerações.' },
@@ -29,37 +31,19 @@ function AnimatedCard({ children, delay }) {
 }
 
 export default function SobreScreen({ navigation }) {
-  const headerFade  = useRef(new Animated.Value(0)).current;
-  const headerSlide = useRef(new Animated.Value(-20)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(headerFade,  { toValue: 1, duration: 500, useNativeDriver: true }),
-      Animated.timing(headerSlide, { toValue: 0, duration: 500, useNativeDriver: true }),
-    ]).start();
-  }, []);
-
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const compact = width < 430;
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: Math.max(24, insets.bottom + 16) }} showsVerticalScrollIndicator={false}>
 
       {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.blobHeader} />
-        <Animated.View style={{ opacity: headerFade, transform: [{ translateY: headerSlide }] }}>
-          <View style={styles.headerTop}>
-            <TouchableOpacity style={styles.menuBtn} onPress={() => navigation.openDrawer()}>
-              <Ionicons name="menu" size={24} color={colors.white} />
-            </TouchableOpacity>
-            <View style={styles.logoWrap}>
-              <Image source={require('../../assets/Verdenovologo.png')} style={styles.logoImg} resizeMode="contain" />
-              <Text style={styles.logoText}>VerDeNovo</Text>
-            </View>
-            <View style={{ width: 40 }} />
-          </View>
-          <Text style={styles.headerTitle}>Sobre{'\n'}o VerDeNovo</Text>
-          <Text style={styles.headerSub}>Nossa missão e história</Text>
-        </Animated.View>
-      </View>
+      <PageHeader
+        navigation={navigation}
+        eyebrow="NOSSA HISTÓRIA"
+        title="Sobre o VerDeNovo"
+        subtitle="Conheça a missão por trás do projeto."
+      />
 
       {/* Logo + missão */}
       <AnimatedCard delay={100}>
@@ -81,7 +65,7 @@ export default function SobreScreen({ navigation }) {
       <AnimatedCard delay={200}>
         <Text style={styles.sectionTitle}>Nossos Valores</Text>
         <View style={styles.valoresGrid}>
-          <View style={styles.valoresRow}>
+          <View style={[styles.valoresRow, compact && styles.valoresRowCompact]}>
             {valores.slice(0, 2).map((v, i) => (
               <View key={i} style={[styles.valorCard, { backgroundColor: v.bg, shadowColor: v.color }]}>
                 <View style={[styles.valorIconWrap, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
@@ -92,7 +76,7 @@ export default function SobreScreen({ navigation }) {
               </View>
             ))}
           </View>
-          <View style={styles.valoresRow}>
+          <View style={[styles.valoresRow, compact && styles.valoresRowCompact]}>
             {valores.slice(2, 4).map((v, i) => (
               <View key={i} style={[styles.valorCard, { backgroundColor: v.bg, shadowColor: v.color }]}>
                 <View style={[styles.valorIconWrap, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
@@ -141,45 +125,16 @@ export default function SobreScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EAF4EC' },
-
-  header: {
-    backgroundColor: colors.primary,
-    paddingTop: 56, paddingBottom: 32, paddingHorizontal: 20,
-    borderBottomLeftRadius: 36, borderBottomRightRadius: 36,
-    overflow: 'hidden',
-    shadowColor: colors.primaryDark,
-    shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  blobHeader: {
-    position: 'absolute', top: -50, right: -50,
-    width: 180, height: 180, borderRadius: 90,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-  },
-  headerTop: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20,
-  },
-  menuBtn: {
-    width: 44, height: 44, borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)',
-  },
-  logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  logoImg: { width: 22, height: 22 },
-  logoText: { fontSize: 17, fontWeight: '800', color: colors.white, letterSpacing: 0.5 },
-  headerTitle: { fontSize: 28, fontWeight: '800', color: colors.white, lineHeight: 36 },
-  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 6 },
+  container: { flex: 1, backgroundColor: colors.background },
 
   missaoCard: {
     backgroundColor: colors.white,
-    borderRadius: 28, margin: 20,
-    padding: 24, alignItems: 'center',
+    borderRadius: 22, margin: 20,
+    padding: 20, alignItems: 'center',
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 5 },
-    elevation: 6,
-    borderWidth: 2, borderColor: colors.primaryLight,
+    shadowOpacity: 0.08, shadowRadius: 9, shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+    borderWidth: 1, borderColor: colors.primaryLight,
   },
   missaoLogoWrap: {
     width: 80, height: 80, borderRadius: 28,
@@ -208,12 +163,13 @@ const styles = StyleSheet.create({
   valoresRow: {
     flexDirection: 'row', gap: 12,
   },
+  valoresRowCompact: { flexDirection: 'column' },
   valorCard: {
     flex: 1,
-    borderRadius: 24, padding: 16,
-    shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
-    elevation: 5,
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)',
+    borderRadius: 20, padding: 15,
+    shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)',
     gap: 8,
     justifyContent: 'flex-start',
   },
@@ -226,12 +182,12 @@ const styles = StyleSheet.create({
 
   ofertaCard: {
     backgroundColor: colors.white,
-    borderRadius: 28, marginHorizontal: 20, marginTop: 8,
-    padding: 20,
+    borderRadius: 22, marginHorizontal: 20, marginTop: 8,
+    padding: 17,
     shadowColor: colors.primaryDark,
-    shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
-    elevation: 5,
-    borderWidth: 2, borderColor: colors.primaryLight,
+    shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+    borderWidth: 1, borderColor: colors.primaryLight,
     gap: 14,
   },
   ofertaTitulo: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: 2 },
@@ -251,5 +207,5 @@ const styles = StyleSheet.create({
     borderRadius: 20, paddingVertical: 12,
     borderWidth: 1.5, borderColor: colors.border,
   },
-  versaoText: { fontSize: 12, color: colors.textMuted, fontWeight: '500' },
+  versaoText: { flexShrink: 1, textAlign: 'center', fontSize: 12, color: colors.textMuted, fontWeight: '500' },
 });
